@@ -818,7 +818,7 @@ function openAdmin(){
     const amt=el('input',{class:'inp',type:'number',inputmode:'numeric',placeholder:'금액 (빼려면 -5000 처럼)'}), memo=el('input',{class:'inp',type:'text',maxlength:'30',placeholder:'메모 (예: 용돈으로 지급)'});
     const add=()=>{ const v=parseInt(amt.value,10); if(!v){ toast('금액을 넣어 주세요.'); return; } st.ledger['a:'+Date.now()]={type:'adj',amt:v,date:todayKey(),at:Date.now(),label:memo.value.trim()||'부모님 조정'}; save(ad.kid); toast('기록했어요.'); draw(); };
     sh.body.replaceChildren(...[
-      backupDueCard(), upgradeCard(), settingsCard(), adminConfirmCard(), parentSummaryCard(), backupCard(), restoreCard(), restoreReportCard(), ebsUnsureCard(),
+      backupDueCard(), upgradeCard(), settingsCard(), moneyApproveCard(), adminConfirmCard(), parentSummaryCard(), backupCard(), restoreCard(), restoreReportCard(), ebsUnsureCard(),
       el('div',{class:'card'}, el('div',{class:'h2',text:'두 아이 한눈에'}), el('div',{class:'moneyrow',style:'margin:0'}, ...Object.entries(KIDS).map(([k,K])=>{ const a2=wallet(ALLS[k]), m2=wallet(ALLS[k],todayKey().slice(0,7)); return el('div',{class:'mtile'}, el('b',{text:K.name}), el('div',{class:'ml',text:'이번 달 적립'}), el('div',{class:'mv',text:won(m2.total)}), el('div',{class:'ml',text:'누적 적립'}), el('div',{class:'mv',text:won(a2.total)}), el('div',{class:'sub',style:'font-size:12px;margin-top:6px',text:'출석 '+Object.values(ALLS[k].att).length+'일 · 배운 한자 '+learnedRows(ALLS[k]).length+'/400'})); }))),
       el('div',{class:'card'}, el('div',{class:'row'}, el('b',{id:'admintime',text:ADMIN_MIN+':00 뒤 자동 잠금'}), el('span',{class:'sp'}), el('button',{class:'btn ghost',onclick:()=>lockAdmin('관리자 모드를 잠갔어요.')},icon('lock'),'지금 잠그기'))),
       tabs,
@@ -1203,6 +1203,7 @@ function moneyApproveCard(){
   Object.keys(KIDS).forEach(k=>{ const st=ALLS[k];
     Object.keys(st.att||{}).sort().forEach(dk=>{
       if(!studyDone(st,dk)) return; if(st.ledger&&st.ledger['d:'+dk]) return; if(st.moneyOk&&st.moneyOk[dk]) return;
+      if((st.requests||{})[dk]) return; const sub=(st.submits||{})[dk]; if(sub&&!sub.ok) return;   /* 아래 '부모 확인' 카드에 이미 있는 날 */
       rows.push(el('div',{class:'card',style:'margin:0 0 10px'},
         el('div',{class:'row'}, el('b',{text:KIDS[k].name+' · '+dk}), el('span',{class:'sp'}), el('span',{class:'pill',text:'부모님 확인 대기'})),
         el('p',{class:'sub',style:'margin:6px 0',text:'한자 5자와 퀴즈를 끝냈어요. 승인하면 100원이 적립돼요.'}),
@@ -1326,7 +1327,7 @@ function adminConfirmCard(){
   });
   return el('div',{class:'card'}, el('div',{class:'h2',text:'부모 확인'}),
     el('p',{class:'sub',style:'margin:0 0 10px',text:'교육방송 영상은 부모님이 진도율을 보고 함께 확인해요. 5자와 퀴즈를 둘 다 끝내면 부모님 확인 대기, 승인 시 100원이에요.'}),
-    rows.length ? el('div',null, ...rows) : el('p',{class:'sub',style:'margin:0;font-weight:800',text:'확인 대기 중인 제출이 없어요.'}));
+    rows.length ? el('div',null, ...rows) : el('p',{class:'sub',style:'margin:0;font-weight:800',text:'영상 제출이나 확인 요청은 없어요.'}));
 }
 function ebsNextCourse(){
   const tk=todayKey(), today=(S.ebsToday||{})[tk]||{};
