@@ -631,6 +631,42 @@ function deviceNote(){
   return el('p',{class:'sub',style:'margin:0 0 10px;font-size:13px;font-weight:800',text:'이 기기에 저장된 기록만 보여요. 가족 기록(구글 시트)과 아직 연결되지 않았어요.'});
 }
 
+/* 빈칸 퀴즈 난이도: 쉬움(초등학생에게 익숙한 말) → 어려움. 목록에 없으면 보통 */
+const QZ_EASY=new Set('남녀노소 동문서답 작심삼일 일석이조 인산인해 부전자전 이구동성 팔방미인 칠전팔기 동분서주 십중팔구 구사일생 죽마고우 이심전심 대기만성 설상가상 자수성가 백발백중 동고동락 다다익선 사방팔방 각인각색 정정당당 금시초문 천차만별 백전백승 연전연승 천하제일 일심동체 상부상조 자화자찬 춘하추동 다재다능 형형색색 우이독경 마이동풍 천고마비 운수대통 언행일치 역지사지 천만다행 자업자득 애지중지 좌충우돌 산전수전 시시각각 불로장생 의기양양 청산녹수 공명정대'.split(' '));
+const QZ_HARD=new Set('일각천금 남남북녀 갑남을녀 연목구어 아전인수 일일삼추 난형난제 명약관화 강산풍월 괄목상대 백의민족 화사첨족 견마지로 생사고락 동성동본 구절양장 경천동지 사농공상 본말전도 부부유별 조변석개 격세지감 촌철살인 형설지공 적수공권 교학상장 금란지교 근묵자흑 초미지급 도청도설 등고자비 면목일신 인명재천 구우일모 무소불능 불치하문 백면서생 안분지족 임중도원 화이부동 회자정리 반포지효 교각살우 격물치지 경천애인 이덕보원 양약고구 행운유수 장삼이사 법고창신 병가상사 일일삼성 풍찬노숙 학이시습 군신유의 전도양양 억조창생 여출일구 용왕매진 우음마식 명경지수 백년하청'.split(' '));
+const QZ_TOPICS=['칠전팔기 작심삼일 초지일관 시종일관 용왕매진 전심전력 고군분투 형설지공 주경야독 대기만성 자수성가 적수공권 견마지로 동분서주 심사숙고 재삼재사','청출어람 괄목상대 일취월장 온고지신 법고창신 교학상장 학이시습 불치하문 격물치지 문방사우 일자무식 백면서생 등고자비 선견지명 지피지기 일일삼성 다재다능 팔방미인','죽마고우 금란지교 이심전심 동고동락 생사고락 동병상련 상부상조 공존공영 일심동체 역지사지 화이부동 이구동성 여출일구 회자정리 이덕보원','부전자전 현모양처 금지옥엽 애지중지 반포지효 부부유별 군신유의 예의범절 경천애인 난형난제 남녀노소 남남북녀 동성동본 갑남을녀 장삼이사 백의민족 사농공상 억조창생','구사일생 사면초가 설상가상 산전수전 우여곡절 풍찬노숙 초미지급 구절양장 오리무중 삼십육계 임중도원 노심초사 병가상사 대경실색','고진감래 전화위복 금의환향 입신양명 운수대통 천만다행 부귀영화 감지덕지 길흉화복 사필귀정 인과응보 자업자득 전도양양','표리부동 아전인수 주객전도 본말전도 침소봉대 어불성설 화사첨족 교각살우 과유불급 경거망동 자화자찬 의기양양 조변석개 도청도설 근묵자흑 언행일치 정정당당 공명정대 청렴결백 명실상부 결자해지 망양보뢰 반면교사 약육강식 신토불이','동문서답 우이독경 마이동풍 단도직입 촌철살인 유구무언 자초지종 이실직고 금시초문 양약고구 연목구어 백년하청 반신반의','인산인해 문전성시 각인각색 천차만별 형형색색 사방팔방 동서고금 부지기수 구우일모 빙산일각 십중팔구 다다익선 전무후무 사분오열 이합집산 불가사의 명약관화','강산풍월 청산녹수 산천초목 천고마비 춘하추동 낙화유수 행운유수 태평성대 일각천금 격세지감 경천동지 불로장생 명경지수 백년대계 자자손손 초가삼간 안분지족 인명재천 시시각각 일일삼추 학수고대 태연자약 우음마식','백발백중 백전백승 연전연승 파죽지세 속전속결 전광석화 신출귀몰 천하제일 천하일품 용두사미 좌지우지 좌충우돌 무소불능 부국강병 어부지리 일석이조 일거일동 일장일단 면목일신 적재적소 외유내강 물심양면'].map(s=>s.split(' '));
+/* 뜻이 비슷해 둘 다 정답처럼 보일 수 있는 말은 한 문제의 보기에 함께 넣지 않는다 */
+const QZ_ALIKE=['우이독경 마이동풍','백전백승 연전연승 백발백중 파죽지세','이구동성 여출일구','갑남을녀 장삼이사 남녀노소','온고지신 법고창신','동고동락 생사고락 동병상련','천차만별 각인각색 형형색색','본말전도 주객전도','일취월장 괄목상대 청출어람','자업자득 인과응보 사필귀정','금지옥엽 애지중지','죽마고우 금란지교','일심동체 이심전심','시종일관 초지일관 용왕매진 전심전력','청산녹수 산천초목 강산풍월 낙화유수 행운유수','천하제일 천하일품','상부상조 공존공영','학수고대 일일삼추','전광석화 속전속결','빙산일각 구우일모','전화위복 고진감래','입신양명 금의환향 전도양양','부지기수 인산인해 문전성시','심사숙고 재삼재사','안분지족 청렴결백 명경지수','연목구어 백년하청','팔방미인 다재다능 무소불능','산전수전 우여곡절 풍찬노숙','동분서주 고군분투 좌충우돌','자수성가 적수공권','주경야독 형설지공','자초지종 이실직고','경천애인 경천동지','정정당당 공명정대','표리부동 조변석개','사분오열 이합집산','일각천금 시시각각'].map(s=>s.split(' '));
+const QZ_NAME=['쉬움','보통','어려움'];
+const qzLevel=rd=>QZ_EASY.has(rd)?0:QZ_HARD.has(rd)?2:1;
+const qzAlike=(a,b)=>QZ_ALIKE.some(g=>g.includes(a)&&g.includes(b));
+const qzSameTopic=(a,b)=>QZ_TOPICS.some(g=>g.includes(a)&&g.includes(b));
+function pickBlankQuestions(){
+  const pool=shuffle(Object.keys(IDIOM_SENT).filter(rd=>IDIOM_BY_RD[rd]));
+  const used=new Set();
+  return [0,0,1,1,2].map(lv=>{
+    const rd=pool.find(x=>!used.has(x)&&qzLevel(x)===lv); used.add(rd);
+    const a=IDIOM_BY_RD[rd];
+    const cand=shuffle(IDIOMS_ALL.filter(x=>x.rd!==rd&&!qzAlike(rd,x.rd)));
+    const near=cand.filter(x=>qzSameTopic(rd,x.rd)), far=cand.filter(x=>!qzSameTopic(rd,x.rd));
+    /* 쉬움: 뜻이 먼 쉬운 말 3개, 보통: 비슷한 것 1개, 어려움: 비슷한 것 3개 */
+    const others=(lv===0?far.filter(x=>qzLevel(x.rd)===0):near.slice(0,lv===1?1:3)).slice(0,3);
+    for(const x of far){ if(others.length>=3) break; if(!others.includes(x)) others.push(x); }
+    const clean=[]; for(const x of others){ if(!clean.some(y=>qzAlike(x.rd,y.rd))) clean.push(x); }
+    for(const x of far){ if(clean.length>=3) break; if(!clean.includes(x)&&!clean.some(y=>qzAlike(x.rd,y.rd))) clean.push(x); }
+    return {rd, lv, sent:IDIOM_SENT[rd], a, opts:shuffle([a,...clean]), pick:null};
+  });
+}
+/* 답을 고르면 그 문제 바로 아래에 뜻과 풀이를 보여준다 */
+function blankExplain(q){
+  const ok=q.pick.text===q.a.text;
+  return el('div',{class:'fb '+(ok?'ok':'no'),style:'margin-top:8px'},
+    el('b',{text:(ok?'정답! ':'아쉬워요. 정답은 ')+q.a.rd+' ('+q.a.text+')'}),
+    el('div',{style:'margin-top:4px',text:'뜻: '+q.a.cue}),
+    el('div',{style:'margin-top:4px',text:'완성 문장: '+q.sent.replace('____',q.a.rd)}),
+    el('div',{style:'margin-top:4px',text:'다른 보기가 아닌 이유 (뜻이 달라요): '+q.opts.filter(o=>o.text!==q.a.text).map(o=>o.rd+' = '+o.cue).join(' / ')}));
+}
+
 /* ---- 예문 빈칸 고사성어 퀴즈 (100점 = 5문제 모두 맞힘). 하루에 한 번 기록. 달이 바뀌면 0부터 ---- */
 function blankCountYm(st,ym){ return Object.keys(st.blank||{}).filter(k=>k.slice(0,7)===ym && st.blank[k]>=100).length; }
 function perfectState(st,ym){ const n=blankCountYm(st,ym); const ok=!!((st.bonusOk||{})[ym]); return {n, pending:n>=PERFECT_NEED && !ok, approved:ok}; }
@@ -643,13 +679,12 @@ function approvePerfect(k,ym){
 function openBlankQuiz(){
   const sh=openSheet('예문 빈칸 고사성어 퀴즈');
   const tk=todayKey(), ym=tk.slice(0,7);
-  const rds=shuffle(Object.keys(IDIOM_SENT).filter(rd=>IDIOM_BY_RD[rd])).slice(0,5);
-  const qs=rds.map(rd=>{ const a=IDIOM_BY_RD[rd]; const others=shuffle(IDIOMS_ALL.filter(x=>x.rd!==rd)).slice(0,3); return {rd, sent:IDIOM_SENT[rd], a, opts:shuffle([a,...others]), pick:null}; });
+  const qs=pickBlankQuestions();
   const result=el('div',{class:'card',style:'display:none;margin-top:10px'});
   const btns=qs.map((q,qi)=>el('div',{class:'card',style:'margin:0 0 10px'},
-    el('div',{class:'sub',style:'font-size:13px',text:(qi+1)+'번'}),
+    el('div',{class:'sub',style:'font-size:13px',text:(qi+1)+'번 · '+QZ_NAME[q.lv]}),
     el('p',{style:'font-weight:800;margin:4px 0 8px',text:q.sent.replace('____','(    )')}),
-    el('div',{class:'blank-opts',role:'group',style:'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:100%;box-sizing:border-box'}, q.opts.map(o=>el('button',{class:'chip','aria-pressed':'false',style:'white-space:normal;overflow-wrap:anywhere;text-align:center;min-height:46px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;line-height:1.3;justify-content:center;padding:6px 8px',onclick:(ev)=>{ q.pick=o; [...ev.currentTarget.parentNode.children].forEach(c=>{ c.setAttribute('aria-pressed', String(c===ev.currentTarget)); c.style.background=c===ev.currentTarget?'var(--coral)':''; c.style.color=c===ev.currentTarget?'#fff':''; }); }}, o.text+' ('+o.rd+')'))))
+    el('div',{class:'blank-opts',role:'group',style:'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;max-width:100%;box-sizing:border-box'}, q.opts.map(o=>el('button',{class:'chip','aria-pressed':'false',style:'white-space:normal;overflow-wrap:anywhere;text-align:center;min-height:46px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;line-height:1.3;justify-content:center;padding:6px 8px',onclick:(ev)=>{ if(q.pick) return; q.pick=o; const me=ev.currentTarget, box=me.parentNode; [...box.children].forEach((c,i)=>{ const right=q.opts[i].text===q.a.text; c.setAttribute('aria-pressed', String(c===me)); c.setAttribute('aria-disabled','true'); c.style.background=right?'#2e8b57':c===me?'#c0392b':''; c.style.color=(right||c===me)?'#fff':''; }); box.after(blankExplain(q)); o.text===q.a.text?sfx.ok():sfx.no(); }}, o.text+' ('+o.rd+')'))))
   );
   const go=el('button',{class:'btn big green',style:'width:100%',onclick:()=>{
     if(qs.some(q=>!q.pick)){ toast('모든 문제를 골라 주세요.'); return; }
