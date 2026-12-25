@@ -54,7 +54,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 .tabbar .in{display:flex;max-width:540px;width:100%}
-.tab{flex:1;border:0;background:none;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:700;color:var(--sub)}
+.tab{flex:1;border:0;background:none;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;white-space:nowrap;padding:0;min-width:0;font-weight:700;color:var(--sub)}
 .tab[aria-current=page]{color:var(--coral-text)}
 /* picker */
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -260,6 +260,7 @@ const IC = {
   speaker:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   close:'<path d="M6 6l12 12M18 6L6 18"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   back:'<path d="M15 5l-7 7 7 7"/>',
   next:'<path d="M9 5l7 7-7 7"/>',
@@ -457,7 +458,7 @@ function tryAttend(d){
   const tk=todayKey();
   const r=recordAttendTo(kid,d,tk,first); r.gotMoney=false; return r;
 }
-/* 100원: 한자 5자 + 퀴즈 + 부모님 승인(confirmEbsDay)이 모두 끝난 날에만. 하루 한 번만 지급.
+/* 100원: 한자 5자 + 퀴즈 + 부모님 승인이 모두 끝난 날에만. 교육방송은 적립과 상관없어요. 하루 한 번만 지급.
    영상 기록(submits/ebsWatch)은 금액 계산에 쓰지 않고, 승인 순간에만 이 함수를 부른다. */
 function earnStudyMoney(k,tk){
   const st=ALLS[k];
@@ -500,10 +501,10 @@ applyTheme();
 /* ---------- app shell ---------- */
 const app=document.getElementById('app'), tabbar=document.getElementById('tabbar'), tabsEl=document.getElementById('tabs');
 let tab='home'; const ui={week:null, day:null};
-const TABS=[['home','출석','home'],['study','한자','book'],['test','평가','test'],['ebs','교육방송','tv'],['game','게임','game'],['review','오답','note']];
+const TABS=[['home','출석','home'],['study','한자','book'],['test','평가','test'],['ebs','교육방송','tv'],['game','게임','game'],['review','오답','note'],['parent','부모','user']];
 function renderTabs(){ tabsEl.replaceChildren(...TABS.map(([k,l,ic])=>el('button',{class:'tab','aria-current':tab===k?'page':null,onclick:()=>{tab=k; render(); window.scrollTo(0,0);}},icon(ic),l))); }
 function render(){ document.title=appTitle(); if(!setupDone()){ renderFirstSetup(); return; } if(!ADMIN){ if(!DB && syncConfigured()){ renderOffline(); return; } renderSetup(); return; } if(!kid){ tabbar.hidden=true; renderPick(); return; } tabbar.hidden=false; renderTabs();
-  ({home:renderHome,study:renderStudy,test:renderTests,ebs:renderEbs,game:renderGameTab,review:renderReview})[tab](); }
+  ({home:renderHome,study:renderStudy,test:renderTests,ebs:renderEbs,game:renderGameTab,review:renderReview,parent:renderParent})[tab](); }
 
 function renderPick(){
   const cards=Object.entries(KIDS).map(([k,K])=>{ const st=ALLS[k]; const wl=wallet(st); const mp=monthProgress(st);
@@ -551,7 +552,7 @@ function calendarCard(){
   const cells=[...DOW.map(d=>el('div',{class:'hd',text:d}))]; for(let i=0;i<(first.getDay()+6)%7;i++) cells.push(el('div'));
   let mc=0;
   for(let i=1;i<=nd;i++){ const k=dkey(new Date(y,mo,i)); const on=!!S.att[k]; if(on) mc++;
-    const ec=ebsCountOn(S,k); const sb=!!((S.submits||{})[k]&&S.submits[k].ok); const rj=!!((S.rejects||{})[k]) && !sb && !(S.submits||{})[k];
+    const ec=ebsCountOn(S,k); const sb=!!(S.submits||{})[k]; const rj=!!((S.rejects||{})[k]) && !sb && !(S.submits||{})[k];
     cells.push(el('button',{class:'c'+(on?' on':'')+(k===tk?' today':'')+(k===ui.sel?' sel':''),'aria-label':(mo+1)+'월 '+i+'일 '+(on?'출석':'기록 없음')+(ec?' · EBS '+ec+'강':'')+(sb?' · 영상 제출 완료':''),onclick:()=>{ ui.sel=k; renderHome(); }},
       el('span',{text:String(i)}), on?el('i',{class:'dot'}):null, sb?el('i',{class:'okdot'}):null, rj?el('small',{class:'rej',text:'반려'}):null, ec?el('small',{class:'ec',text:String(ec)}):null)); }
   const move=n=>{ let m=ui.calM+n, yy=ui.calY; if(m<0){m=11;yy--;} if(m>11){m=0;yy++;} ui.calY=yy; ui.calM=m; renderHome(); };
@@ -614,7 +615,7 @@ function dayDetail(dk){
     ticked.forEach(c=>box.append(el('div',{class:'sub',style:'font-size:14px',text:'· '+c.title+' · 오늘 다 봤어요 체크'})));
     watched.forEach(x=>box.append(el('div',{class:'sub',style:'font-size:14px',text:'· '+x.t+' '+String(x.no).padStart(2,'0')+'강 본 것으로 표시'})));
   } else box.append(el('p',{class:'sub',style:'margin:0 0 6px',text:'기록 없음'}));
-  box.append(el('p',{class:'sub',style:'margin:6px 0 0;font-size:13px',text: '영상 제출: '+(sub ? (sub.ok ? '부모님 확인 완료' : '확인 대기') : (rej ? '반려됨' : '제출 기록 없음'))}));
+  box.append(el('p',{class:'sub',style:'margin:6px 0 0;font-size:13px',text: '영상 제출: '+(sub ? '제출 완료' : (rej ? '반려됨' : '제출 기록 없음'))}));
   if(isAdmin) box.append(el('p',{class:'sub',style:'margin:6px 0 0;font-size:12px',text:'부모님이 고친 기록이 있어요.'}));
   return box;
 }
@@ -905,7 +906,7 @@ function openAdmin(){
     const amt=el('input',{class:'inp',type:'number',inputmode:'numeric',placeholder:'금액 (빼려면 -5000 처럼)'}), memo=el('input',{class:'inp',type:'text',maxlength:'30',placeholder:'메모 (예: 용돈으로 지급)'});
     const add=()=>{ const v=parseInt(amt.value,10); if(!v){ toast('금액을 넣어 주세요.'); return; } st.ledger['a:'+Date.now()]={type:'adj',amt:v,date:todayKey(),at:Date.now(),label:memo.value.trim()||'부모님 조정'}; save(ad.kid); toast('기록했어요.'); draw(); };
     sh.body.replaceChildren(...[
-      backupDueCard(), upgradeCard(), settingsCard(), moneyApproveCard(), adminConfirmCard(), parentSummaryCard(), backupCard(), restoreCard(), restoreReportCard(), ebsUnsureCard(),
+      backupDueCard(), upgradeCard(), settingsCard(), moneyApproveCard(), parentSummaryCard(), backupCard(), restoreCard(), restoreReportCard(), ebsUnsureCard(),
       el('div',{class:'card'}, el('div',{class:'h2',text:'두 아이 한눈에'}), el('div',{class:'moneyrow',style:'margin:0'}, ...Object.entries(KIDS).map(([k,K])=>{ const a2=wallet(ALLS[k]), m2=wallet(ALLS[k],todayKey().slice(0,7)); return el('div',{class:'mtile'}, el('b',{text:K.name}), el('div',{class:'ml',text:'이번 달 적립'}), el('div',{class:'mv',text:won(m2.total)}), el('div',{class:'ml',text:'누적 적립'}), el('div',{class:'mv',text:won(a2.total)}), el('div',{class:'sub',style:'font-size:12px;margin-top:6px',text:'출석 '+Object.values(ALLS[k].att).length+'일 · 배운 한자 '+learnedRows(ALLS[k]).length+'/400'})); }))),
       el('div',{class:'card'}, el('div',{class:'row'}, el('b',{id:'admintime',text:ADMIN_MIN+':00 뒤 자동 잠금'}), el('span',{class:'sp'}), el('button',{class:'btn ghost',onclick:()=>lockAdmin('관리자 모드를 잠갔어요.')},icon('lock'),'지금 잠그기'))),
       tabs,
@@ -1136,7 +1137,13 @@ function ebsEps(c){
   if(c.total && /^https:\/\//.test(c.url||'')) return Array.from({length:c.total},(_,i)=>({no:i+1, title:'', url:(/^https:\/\//.test(urls[i]||''))?urls[i]:c.url}));
   return [];
 }
-function ebsWatched(st,c){ const w=(st.ebsWatch||{})[ebsKey(c)]||{}; return Object.keys(w).map(Number).filter(n=>w[n]); }
+/* 본 강 = 칸에 체크한 강 + 제출할 때 적은 강. 반려된 제출은 지워지므로 표시도 함께 빠진다 */
+function ebsWatchedDates(st,c){ const key=ebsKey(c), out={};
+  Object.keys(st.submits||{}).sort().forEach(dk=>((((st.submits[dk]||{}).eps||{})[key])||[]).forEach(n=>{ if(!out[n]) out[n]=dk; }));
+  const w=(st.ebsWatch||{})[key]||{}; Object.keys(w).forEach(n=>{ if(w[n]) out[n]=w[n].at||out[n]||''; });
+  return out; }
+function ebsConfirmed(st,c,no){ const key=ebsKey(c); return Object.values(st.submits||{}).some(s=>((ebsDoneEps(s)[key])||[]).includes(no)); }
+function ebsWatched(st,c){ return Object.keys(ebsWatchedDates(st,c)).map(Number).sort((a,b)=>a-b); }
 function ebsSet(c,no,on){
   const st=S, key=ebsKey(c); st.ebsWatch=st.ebsWatch||{}; st.ebsLog=st.ebsLog||{};
   st.ebsWatch[key]=st.ebsWatch[key]||{};
@@ -1146,7 +1153,10 @@ function ebsSet(c,no,on){
     st.ebsLog[dk]=(st.ebsLog[dk]||[]).concat([{k:key,t:c.title,no:no}]);
     toast(no+'강을 본 것으로 기록했어요.');
   } else {
+    if(ebsConfirmed(st,c,no)){ toast('부모님이 확인한 강이라 지울 수 없어요.'); return; }
     delete st.ebsWatch[key][no];
+    Object.keys(st.submits||{}).forEach(d=>{ const s=st.submits[d], l=(s.eps||{})[key]; if(!l||!l.includes(no)) return; s.eps[key]=l.filter(n=>n!==no); if(!s.eps[key].length) delete s.eps[key];
+      if(!Object.keys(s.eps).length) delete st.submits[d]; else if(!s.ok && !Object.keys(ebsPendingEps(s)).length) s.ok=true; });
     Object.keys(st.ebsLog).forEach(dk=>{ st.ebsLog[dk]=st.ebsLog[dk].filter(x=>!(x.k===key && x.no===no)); if(!st.ebsLog[dk].length) delete st.ebsLog[dk]; });
   }
   save();
@@ -1262,8 +1272,8 @@ function testRow(k){ const t=testOf(S,k), info=testInfo(k);
   return el('div',{class:'t'}, el('div',{style:'flex:1'}, el('b',{text:testTitle(k)}), el('div',{class:'sub',style:'font-size:12px',text: t?('최고 '+t.best+'점 · 최근 '+t.last+'점 · '+t.att+'번'):(info.open?'볼 수 있어요':info.why)})),
     t&&t.passed?el('span',{class:'pill green',text:'통과'}):t?el('span',{class:'pill coral',text:'재시험'}):null,
     el('button',{class:'btn'+(info.open?' sky':' ghost'),style:'min-height:44px;padding:0 12px;font-size:14px',disabled:!info.open,onclick:()=>startTestKey(k)}, info.open?(t&&!t.passed?'재시험':'보기'):icon('lock'))); }
-function ebsMine(){
-  const g = gradeKey(kid);
+function ebsMine(k){
+  const g = gradeKey(k||kid);
   const all = EBS_COURSES.concat(EBS_UNSURE.filter(c => c.grade===g || (c.grade===null && (ebsGroup(c)==='과학' || ebsGroup(c)==='한국사'))));
   return all.filter(c => c.grade===g || c.grade===null);
 }
@@ -1272,12 +1282,16 @@ function toggleEbsToday(c){
   S.ebsToday=S.ebsToday||{}; const dk=todayKey(); S.ebsToday[dk]=S.ebsToday[dk]||{}; const k=ebsKey(c);
   if(S.ebsToday[dk][k]){ delete S.ebsToday[dk][k]; save(); render(); return; }
   /* 체크하기 전에 '처음부터 끝까지 다 봤나요?'를 먼저 묻는다. 예를 누를 때만 기록 */
-  askSubmitConfirm(()=>{ S.ebsToday=S.ebsToday||{}; S.ebsToday[dk]=S.ebsToday[dk]||{}; S.ebsToday[dk][k]=true; save(); render(); });
+  askSubmitConfirm(()=>{ S.ebsToday=S.ebsToday||{}; S.ebsToday[dk]=S.ebsToday[dk]||{}; S.ebsToday[dk][k]=true; save(); render(); },'course');
 }
 function submitEbsDay(eps){
-  const tk=todayKey(); const att=(S.att||{})[tk];
-  if(!studyDone(S,tk)){ toast('먼저 오늘 한자 5자 공부와 퀴즈를 끝내 주세요.'); return false; }
-  S.submits=S.submits||{}; S.submits[tk]={at:Date.now(), d:att[0].d, eps:eps||{}, ok:false};
+  const tk=todayKey(), att=(S.att||{})[tk];
+  S.submits=S.submits||{}; const prev=S.submits[tk];
+  const all=JSON.parse(JSON.stringify((prev&&prev.eps)||{})), done=JSON.parse(JSON.stringify(ebsDoneEps(prev)));
+  Object.keys(eps||{}).forEach(key=>{ all[key]=[...new Set([...(all[key]||[]), ...eps[key]])].sort((a,b)=>a-b); });
+  const sub={at:Date.now(), d:att&&att[0]?att[0].d:0, eps:all, done:done, ok:false};
+  sub.ok=!Object.keys(ebsPendingEps(sub)).length;
+  S.submits[tk]=sub; if(S.rejects) delete S.rejects[tk];
   save(); return true;
 }
 function approveDayMoney(k,dk){
@@ -1288,32 +1302,25 @@ function approveDayMoney(k,dk){
 function moneyApproveCard(){
   const rows=[];
   Object.keys(KIDS).forEach(k=>{ const st=ALLS[k];
-    Object.keys(st.att||{}).sort().forEach(dk=>{
-      if(!studyDone(st,dk)) return; if(st.ledger&&st.ledger['d:'+dk]) return; if(st.moneyOk&&st.moneyOk[dk]) return;
-      if((st.requests||{})[dk]) return; const sub=(st.submits||{})[dk]; if(sub&&!sub.ok) return;   /* 아래 '부모 확인' 카드에 이미 있는 날 */
+    const days=[...new Set([...Object.keys(st.att||{}).filter(dk=>studyDone(st,dk)), ...Object.keys(st.requests||{})])].sort();
+    days.forEach(dk=>{
+      const asked=!!(st.requests||{})[dk];
+      if(st.ledger&&st.ledger['d:'+dk]) return; if(st.moneyOk&&st.moneyOk[dk]) return;
       rows.push(el('div',{class:'card',style:'margin:0 0 10px'},
         el('div',{class:'row'}, el('b',{text:KIDS[k].name+' · '+dk}), el('span',{class:'sp'}), el('span',{class:'pill',text:'부모님 확인 대기'})),
-        el('p',{class:'sub',style:'margin:6px 0',text:'한자 5자와 퀴즈를 끝냈어요. 승인하면 100원이 적립돼요.'}),
-        el('button',{class:'btn big green',style:'width:100%',onclick:()=>{ approveDayMoney(k,dk); ADM_DRAW(); }},'승인 (100원)')));
+        el('p',{class:'sub',style:'margin:6px 0',text:asked?'한자 5자와 퀴즈를 끝내고 확인을 요청했어요.':'한자 5자와 퀴즈를 끝냈어요. 승인하면 100원이 적립돼요.'}),
+        el('div',{class:'row'},
+          asked?el('button',{class:'btn ghost',style:'flex:1',onclick:()=>{ delete st.requests[dk]; save(k); ADM_DRAW(); }},'아직 아님'):null,
+          el('button',{class:'btn big green',style:'flex:1',onclick:()=>{ if(!studyDone(st,dk)){ toast('한자 5자와 퀴즈를 끝낸 뒤에 확인할 수 있어요.'); return; } if(st.requests) delete st.requests[dk]; approveDayMoney(k,dk); ADM_DRAW(); }},'승인 (100원)'))));
     });
   });
   if(!rows.length) return el('span',{style:'display:none'});
   return el('div',{class:'card'}, el('div',{class:'h2',text:'적립 승인'}), ...rows);
 }
-function confirmEbsDay(k,dk){
-  const st=ALLS[k]; const sub=(st.submits||{})[dk]; if(!sub||sub.ok) return;
-  sub.ok=true; sub.confirmedAt=Date.now(); st.moneyOk=st.moneyOk||{}; st.moneyOk[dk]=true;
-  const got=earnStudyMoney(k,dk);
-  save(k);
-  toast(KIDS[k].name+' 영상 기록을 확인했어요.'+(got?' 100원이 적립됐어요.':''));
-}
-function rejectEbsDay(k,dk){
-  const st=ALLS[k]; const sub=(st.submits||{})[dk]; if(!sub||sub.ok) return;
-  st.rejects=st.rejects||{}; st.rejects[dk]={at:Date.now(), d:sub.d};
-  delete st.submits[dk]; save(k);
-  toast(KIDS[k].name+' 영상 제출을 반려했어요. 영상 기록은 남지 않아요.');
-}
-function askSubmitConfirm(onYes){
+/* 하루에 여러 번 제출할 수 있다. eps = 낸 강 전부, done = 그중 부모님이 확인한 강 */
+function ebsDoneEps(sub){ return (sub&&(sub.done||(sub.ok?sub.eps:null)))||{}; }
+function ebsPendingEps(sub){ const done=ebsDoneEps(sub), out={}; Object.keys((sub&&sub.eps)||{}).forEach(key=>{ const l=sub.eps[key].filter(n=>!(done[key]||[]).includes(n)); if(l.length) out[key]=l; }); return out; }
+function askSubmitConfirm(onYes,mark){
   const card=el('div',{class:'card',style:'max-width:360px;width:100%'});
   const ov=el('div',{class:'gover',role:'dialog','aria-label':'제출 확인',style:'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,30,50,.55)'}, card);
   const close=()=>{ ov.remove(); document.removeEventListener('keydown',onKey); };
@@ -1323,7 +1330,7 @@ function askSubmitConfirm(onYes){
       el('button',{class:'btn big',style:'width:100%',onclick:close},'다시 볼게요')); };
   const ask=()=>{ card.replaceChildren(
       el('div',{class:'h1',style:'font-size:20px',text:'영상을 처음부터 끝까지 다 봤나요?'}),
-      el('p',{class:'sub',style:'margin:8px 0 14px',text:'"예"를 누르면 제출돼요. 5자와 퀴즈를 둘 다 끝내면 부모님 확인 대기, 승인 시 100원이에요.'}),
+      el('p',{class:'sub',style:'margin:8px 0 14px',text: mark==='course' ? '"예"를 누르면 이 강좌를 오늘 본 것으로 기록해요. 몇 강인지는 □ 칸에 체크해야 표시돼요. 아직 제출은 아니에요.' : mark ? '"예"를 누르면 본 강으로 표시돼요. 아직 제출은 아니에요.' : '"예"를 누르면 제출돼요.'}),
       el('div',{class:'row'}, el('button',{class:'btn ghost',style:'flex:1',onclick:scold},'아니요'), el('button',{class:'btn green',style:'flex:1',onclick:()=>{ close(); onYes(); }},'예, 다 봤어요'))); };
   const onKey=(e)=>{ if(e.key==='Escape') scold(); };
   ov.addEventListener('click',(e)=>{ if(e.target===ov) scold(); });  /* 확인 없이 바깥을 눌러 넘기려 할 때 */
@@ -1331,90 +1338,68 @@ function askSubmitConfirm(onYes){
   ask(); document.body.append(ov);
 }
 function openSubmitSheet(){
-  const mine=ebsMine(); const sh=openSheet('오늘 영상 제출');
-  const rows=mine.map(c=>({c, inp:el('input',{class:'inp',type:'text',inputmode:'numeric',placeholder:'예: 3, 4'})}));
+  const mine=ebsMine().filter(c=>ebsNewToday(c).need); const sh=openSheet('본 영상 제출');
+  /* 아직 안 낸 강좌만 묻고, □에 체크한 새 강 번호는 미리 적어 둔다 */
+  const rows=mine.map(c=>{ const inp=el('input',{class:'inp',type:'text',inputmode:'numeric',placeholder:'예: 3, 4'});
+    inp.value=ebsNewToday(c).nums.join(', '); return {c, inp}; });
   const msg=el('p',{class:'sub',style:'min-height:22px;color:var(--red);font-weight:800;margin:6px 0'});
   const doSubmit=()=>{
     const eps={}; let bad='';
     rows.forEach(({c,inp})=>{ const nums=inp.value.split(/[,\s]+/).filter(Boolean).map(Number);
-      if(!nums.length || nums.some(n=>!Number.isInteger(n)||n<1 || (c.total && n>c.total))){ bad=bad||(c.title+': 본 강 번호를 숫자로 적어 주세요.'); return; }
+      const list=ebsEps(c);
+      if(!nums.length || nums.some(n=>!Number.isInteger(n)||n<1 || (list.length ? !list.some(e=>e.no===n) : n>(c.total||200)))){ bad=bad||(c.title+': 본 강 번호를 숫자로 적어 주세요.'); return; }
       eps[ebsKey(c)]=[...new Set(nums)].sort((a,b)=>a-b); });
     if(bad){ msg.textContent=bad; return; }
-    askSubmitConfirm(()=>{ if(submitEbsDay(eps)){ sh.close(); toast('제출했어요. 부모님 확인을 기다려 주세요.'); render(); } });
+    askSubmitConfirm(()=>{ if(submitEbsDay(eps)){ sh.close(); toast('제출했어요.'); render(); } });
   };
   sh.body.append(
     el('div',{class:'card',style:'background:var(--coral-soft);margin-bottom:12px'}, el('b',{text:'영상을 끝까지 본 강만 체크하세요. 진도율을 확인하고 제출하세요.'})),
-    el('p',{class:'sub',style:'margin:0 0 8px',text:'강좌마다 오늘 본 강 번호를 적어 주세요. 여러 개면 쉼표로 나눠요. 예: 3, 4'}),
+    el('p',{class:'sub',style:'margin:0 0 8px',text:'새로 본 강 번호를 확인해 주세요. 여러 개면 쉼표로 나눠요. 예: 3, 4'}),
     ...rows.map(({c,inp})=>el('div',{class:'card'}, el('b',{text:c.title}), el('div',{class:'sub',style:'font-size:12px;margin:2px 0 6px',text:c.total?'총 '+c.total+'강':'강 번호 확인 전'}), inp)),
     msg,
     el('button',{class:'btn big green',onclick:doSubmit},'제출하기'));
 }
-/* 오늘 체크한 강: 칸 체크 또는 「오늘 다 봤어요」 어느 쪽으로든 */
-function ebsCheckedToday(c){ const dk=todayKey(); const w=(S.ebsWatch||{})[ebsKey(c)]||{}; return ((S.ebsToday||{})[dk]||{})[ebsKey(c)]===true || Object.values(w).some(x=>x&&x.at===dk); }
+/* 오늘 본 것 중 아직 제출하지 않은 것: 새로 체크한 강 번호, 또는 번호 없이 「오늘 다 봤어요」만 한 강좌 */
+function ebsNewToday(c){
+  const tk=todayKey(), key=ebsKey(c), w=(S.ebsWatch||{})[key]||{};
+  const sent=((((S.submits||{})[tk]||{}).eps||{})[key])||[];
+  const nums=Object.keys(w).filter(n=>w[n]&&w[n].at===tk).map(Number).filter(n=>!sent.includes(n)).sort((a,b)=>a-b);
+  const whole=((S.ebsToday||{})[tk]||{})[key]===true && !sent.length;
+  return {nums, need:nums.length>0||whole};
+}
+function ebsEpsText(eps){ return Object.keys(eps||{}).map(key=>{ const c=ebsAllCourses().find(x=>ebsKey(x)===key); return (c?ebsTabLabel(c):key)+' '+eps[key].join(', ')+'강'; }).join(' / '); }
 function ebsSubmitCard(){
-  const tk=todayKey(), mine=ebsMine();
-  const checked=mine.filter(ebsCheckedToday), done=checked.length;
+  const tk=todayKey(), fresh=ebsMine().filter(c=>ebsNewToday(c).need);
   const sub=(S.submits||{})[tk];
-  const submits=Object.keys(S.submits||{}).sort();
-  const money=moneyState(S,tk);
   if(saveFailed(kid)){
     return el('div',{class:'card',style:'border-color:var(--red)'},
       el('div',{class:'row'}, el('div',{class:'h2',style:'margin:0;color:var(--red)',text:'저장이 안 됐어요'}), el('span',{class:'sp'}), el('span',{class:'pill',text:'저장 실패'})),
       el('p',{class:'sub',style:'margin:6px 0 10px',text:'저장될 때까지 완료 표시는 보이지 않아요. 다시 저장해 주세요.'}),
       el('button',{class:'btn big',style:'width:100%',onclick:retrySave},'다시 저장'));
   }
-  if(sub && sub.ok){
-    return el('div',{class:'card',style:'border-color:var(--green)'},
-      el('div',{class:'row'}, el('div',{class:'h2',style:'margin:0;color:var(--green)'}, icon('check'), '확인 완료 (부모님 승인)'), el('span',{class:'sp'}), el('span',{class:'pill green',text:tk})),
-      null);
-  }
-  if(sub){
-    return el('div',{class:'card',style:'border-color:var(--sky)'},
-      el('div',{class:'row'}, el('div',{class:'h2',style:'margin:0;color:var(--sky)'}, '부모님 확인 대기'), el('span',{class:'sp'}), el('span',{class:'pill',text:tk})),
-      el('p',{class:'sub',style:'margin:6px 0 0',text:'제출은 끝났어요. 부모님 확인을 기다려 주세요.'}));
-  }
-  const studyReady = studyDone(S,tk);
-  const allDone = mine.length>0 && done===mine.length;
-  const rejCard = (S.rejects||{})[tk] ? el('div',{class:'card',style:'margin:0 0 10px;border-color:var(--red)'}, el('b',{style:'color:var(--red)',text:'부모님 확인 필요'}), el('p',{class:'sub',style:'margin:4px 0 0',text:'진도가 확인되지 않아 제출이 돌아왔어요. 다시 보고 제출해 주세요.'})) : null;
-  const last = submits.length ? '마지막 제출: '+submits[submits.length-1] : '아직 제출한 날이 없어요.';
-  const approvalTxt = (S.rejects||{})[tk] && !sub ? '반려됨 (다시 제출해 주세요)' : '제출 전';
-  return el('div',{class:'card'}, rejCard,
-    el('div',{class:'row'}, el('div',{class:'h2',style:'margin:0'}, '오늘 영상 확인'), el('span',{class:'sp'}), el('span',{class:'pill',text:'확인 전'})),
-    el('p',{class:'sub',style:'margin:6px 0 4px',text:'오늘 확인 기록: '+(checked.length? checked.map(c=>c.title).join(', ') : '아직 없어요')}),
-    el('p',{class:'sub',style:'margin:0 0 4px',text:'부모님 승인: '+approvalTxt+' · '+last}),
-    !studyReady ? el('p',{class:'sub',style:'margin:0 0 8px;font-weight:800',text:'먼저 오늘 한자 공부와 퀴즈를 끝내 주세요.'}) : null,
-    allDone && studyReady
-      ? el('div',{class:'card',style:'margin:0;background:var(--green-soft)'},
-          el('b',{text:'오늘 영상 클리어!'}),
-          el('p',{class:'sub',style:'margin:6px 0 10px;font-weight:800;color:var(--ink)',text:'영상을 끝까지 본 강만 체크하세요. 진도율을 확인하고 제출하세요.'}),
+  const state = fresh.length?'제출할 것 있음':sub?'제출 완료':'제출 전';
+  return el('div',{class:'card'},
+    el('div',{class:'row'}, el('div',{class:'h2',style:'margin:0'}, '본 영상 제출'), el('span',{class:'sp'}), el('span',{class:'pill'+(!fresh.length&&sub?' green':''),text:state})),
+    sub?el('p',{class:'sub',style:'margin:6px 0 4px',text:'오늘 낸 것: '+ebsEpsText(sub.eps)}):null,
+    fresh.length
+      ? el('div',{class:'card',style:'margin:8px 0 0;background:var(--green-soft)'},
+          el('b',{text:'새로 본 영상을 제출해 주세요.'}),
+          el('p',{class:'sub',style:'margin:6px 0 10px;font-weight:800;color:var(--ink)',text:fresh.map(c=>{ const n=ebsNewToday(c).nums; return ebsTabLabel(c)+(n.length?' '+n.join(', ')+'강':''); }).join(' / ')}),
           el('button',{class:'btn big green',onclick:openSubmitSheet},'제출하기'))
-      : el('p',{class:'sub',style:'margin:0;font-weight:800',text:'영상을 끝까지 본 강만 체크하세요. 진도율을 확인하고 제출하세요.'}));
+      : el('p',{class:'sub',style:'margin:6px 0 0;font-weight:800',text:'영상을 끝까지 본 강만 체크하세요. 볼 때마다 제출해요.'}));
+}
+/* 부모 확인: 아이별, 강좌별 진도 그림만 */
+function ebsReport(k){
+  const st=ALLS[k], mine=ebsMine(k);
+  const others=ebsAllCourses().filter(c=>!mine.some(m=>ebsKey(m)===ebsKey(c)) && ebsWatched(st,c).length);
+  return el('div',{class:'card',style:'margin:0 0 10px','data-report':k},
+    el('b',{style:'font-size:17px',text:KIDS[k].name}),
+    ...mine.concat(others).map(c=>ebsProgressRow(st,c,null)));
 }
 function adminConfirmCard(){
-  const rows=[];
-  Object.keys(KIDS).forEach(k=>{ const st=ALLS[k];
-    Object.keys(st.requests||{}).sort().forEach(dk=>{
-      if(st.ledger&&st.ledger['d:'+dk]) return;
-      rows.push(el('div',{class:'card',style:'margin:0 0 10px'},
-        el('div',{class:'row'}, el('b',{text:KIDS[k].name+' · '+dk}), el('span',{class:'sp'}), el('span',{class:'pill',text:'확인 대기'})),
-        el('p',{class:'sub',style:'margin:6px 0',text:'한자 5자와 퀴즈를 끝내고 확인을 요청했어요.'}),
-        el('div',{class:'row',style:'margin-top:8px'},
-          el('button',{class:'btn ghost',style:'flex:1',onclick:()=>{ delete st.requests[dk]; save(k); ADM_DRAW(); }},'아직 아님'),
-          el('button',{class:'btn big green',style:'flex:1',onclick:()=>{ delete st.requests[dk]; approveDayMoney(k,dk); ADM_DRAW(); }},'확인 완료 (100원 적립)'))));
-    });
-    Object.keys(st.submits||{}).sort().forEach(dk=>{ const sub=st.submits[dk]; if(sub.ok) return;
-      const courses=Object.keys(sub.eps||{}).map(key=>{ const c=ebsAllCourses().find(x=>ebsKey(x)===key); return {c, nums:sub.eps[key]}; }).filter(x=>x.c);
-      rows.push(el('div',{class:'card',style:'margin:0 0 10px'},
-        el('div',{class:'row'}, el('b',{text:KIDS[k].name+' · '+dk}), el('span',{class:'sp'}), el('span',{class:'pill',text:'영상 제출'})),
-        el('div',{class:'tlist'}, courses.map(x=>el('div',{class:'t'}, el('div',{style:'flex:1'}, el('b',{text:x.c.title}), el('div',{class:'sub',style:'font-size:12px',text:'본 강: '+x.nums.join(', ')+'강'}))))),
-        el('div',{class:'row',style:'margin-top:8px'},
-          el('button',{class:'btn ghost',style:'flex:1',onclick:()=>{ rejectEbsDay(k,dk); ADM_DRAW(); }},'아직 아님'),
-          el('button',{class:'btn big green',style:'flex:1',onclick:()=>{ confirmEbsDay(k,dk); ADM_DRAW(); }},'확인 완료 (100원 적립)'))));
-    });
-  });
-  return el('div',{class:'card'}, el('div',{class:'h2',text:'부모 확인'}),
-    el('p',{class:'sub',style:'margin:0 0 10px',text:'교육방송 영상은 부모님이 진도율을 보고 함께 확인해요. 5자와 퀴즈를 둘 다 끝내면 부모님 확인 대기, 승인 시 100원이에요.'}),
-    rows.length ? el('div',null, ...rows) : el('p',{class:'sub',style:'margin:0;font-weight:800',text:'영상 제출이나 확인 요청은 없어요.'}));
+  return el('div',{class:'card'}, el('div',{class:'h2',text:'교육방송 진도'}),
+    el('p',{class:'sub',style:'margin:0 0 10px',text:'초록 칸이 본 강이에요.'}),
+    ...Object.keys(KIDS).map(ebsReport));
 }
 function ebsNextCourse(){
   const tk=todayKey(), today=(S.ebsToday||{})[tk]||{};
@@ -1461,11 +1446,22 @@ function ebsListCard(mine, cur){
   const rowStyle='flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px';
   const tabBtn=(label,on,fn)=>el('button',{class:'chip',style:'flex:none;white-space:nowrap;'+(on ? 'background:var(--cta);color:#fff;border-color:var(--cta);font-weight:900' : ''),'aria-pressed':String(on),onclick:fn}, label);
   const tabs=el('div',{class:'tabs2'},
-    el('div',{class:'chips',role:'group','aria-label':'탭 선택',style:rowStyle}, groups.map((g,i)=>tabBtn(ebsTabName(g), i===gi, ()=>{ ui.ebsTab=i; ui.ebsKey=ebsKey(g[0]); ui.ebsPage=0; renderEbs(); }))),
-    el('div',{class:'chips',role:'group','aria-label':'강좌 선택',style:'margin-top:8px;'+rowStyle}, (groups[gi]||[]).map(c=>tabBtn(ebsTabLabel(c), !!cur && ebsKey(c)===ebsKey(cur), ()=>{ ui.ebsTab=gi; ui.ebsKey=ebsKey(c); ui.ebsPage=0; renderEbs(); }))));
+    el('div',{class:'chips',role:'group','aria-label':'탭 선택',style:rowStyle}, groups.map((g,i)=>tabBtn(ebsTabName(g), i===gi, ()=>{ ui.ebsTab=i; ui.ebsKey=ebsKey(g[0]); ui.ebsPage=null; renderEbs(); }))),
+    el('div',{class:'chips',role:'group','aria-label':'강좌 선택',style:'margin-top:8px;'+rowStyle}, (groups[gi]||[]).map(c=>tabBtn(ebsTabLabel(c), !!cur && ebsKey(c)===ebsKey(cur), ()=>{ ui.ebsTab=gi; ui.ebsKey=ebsKey(c); ui.ebsPage=null; renderEbs(); }))));
   if(!cur) return el('div',{class:'card'}, tabs, el('p',{class:'sub',text:'보여 줄 강좌가 없어요.'}));
   const eps=ebsEps(cur), watched=ebsWatched(S,cur), pages=Math.max(1,Math.ceil(eps.length/EBS_PAGE_SIZE));
-  const page=Math.min(ui.ebsPage||0, pages-1), slice=eps.slice(page*EBS_PAGE_SIZE, page*EBS_PAGE_SIZE+EBS_PAGE_SIZE);
+  /* 마지막으로 본 강과 이어서 볼 강. 페이지를 고르기 전에는 이어서 볼 강이 있는 쪽을 연다 */
+  const dates=ebsWatchedDates(S,cur);
+  const lastNo=watched.slice().sort((a,b)=>String(dates[a]).localeCompare(String(dates[b]))||a-b).pop();
+  const nextEp=eps.find(e=>!watched.includes(e.no));   /* 빠진 강이 있으면 그 강부터 */
+  const autoPage=nextEp?Math.floor(eps.indexOf(nextEp)/EBS_PAGE_SIZE):0;
+  const lastEp=eps.find(e=>e.no===lastNo);
+  const mmdd=d=>d?' · '+Number(d.slice(5,7))+'/'+Number(d.slice(8,10)):'';
+  const resume=!eps.length?null:el('div',{class:'card',style:'margin:0 0 10px;border:2px solid var(--green)'},
+    el('div',{class:'sub',style:'font-weight:800',text:lastEp?'마지막으로 본 강: '+lastEp.no+'강'+mmdd(dates[lastNo]):'아직 본 강이 없어요.'}),
+    nextEp?el('div',{style:'font-weight:900;font-size:18px;margin:6px 0',text:(lastEp?'이어서 볼 강: ':'처음 볼 강: ')+nextEp.no+'강 '+(nextEp.title||'')}):el('div',{style:'font-weight:900;font-size:18px;margin:6px 0',text:'이 강좌는 다 봤어요!'}),
+    nextEp?el('a',{class:'btn big',style:'width:100%;justify-content:center',href:nextEp.url,target:'_self',onclick:()=>{ localStorage.setItem(LSP+'ebsOpen',todayKey()); }},nextEp.no+'강 보러 가기'):null);
+  const page=ui.ebsPage==null?autoPage:Math.min(ui.ebsPage, pages-1), slice=eps.slice(page*EBS_PAGE_SIZE, page*EBS_PAGE_SIZE+EBS_PAGE_SIZE);
   const pageRange = slice.length ? String(slice[0].no).padStart(2,'0')+'~'+String(slice[slice.length-1].no).padStart(2,'0')+'강' : '';
   const todayAll = ((S.ebsToday||{})[todayKey()]||{})[ebsKey(cur)]===true;
   const pager = eps.length>EBS_PAGE_SIZE ? el('div',{class:'row',style:'gap:6px;align-items:center;flex-wrap:wrap'},
@@ -1476,29 +1472,54 @@ function ebsListCard(mine, cur){
     tabs,
     el('div',{class:'row',style:'margin:12px 0 8px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'},
       el('b',{style:'font-size:18px',text:cur.title+(eps.length?' (1~'+eps.length+'강)':' (강 목록은 강좌 페이지에서 확인)')}),
-      eps.length ? el('span',{class:'pill',style:'margin-left:6px',text:'강 목록 있음 · 총 '+eps.length+'강'}) : null,
+      eps.length ? el('span',{class:'pill'+(watched.length?' green':''),style:'margin-left:6px',text:'본 강 '+watched.length+' / '+eps.length+'강'}) : null,
       pager),
     eps.length ? el('div',null, el('p',{class:'sub',style:'margin:0 0 8px;font-size:13px',text: cur.id==='g2-vocab-2-1' ? '보기를 누르면 강좌 페이지가 같은 탭에서 열려요. 01강은 강좌 페이지 목록 맨 위 두 번째 줄이에요(맨 위는 OT). 02강 이후도 같은 순서로 아래 줄에 있어요.' : '보기를 누르면 강좌 페이지가 같은 탭에서 열려요. 강좌 페이지에서 해당 강을 찾아 재생해 주세요.'}), el('p',{class:'sub',style:'margin:0 0 8px;font-size:13px;font-weight:800',text:'EBS 로그인 화면이 나오면 다시 로그인해 주세요.'}), el('p',{class:'sub',style:'margin:0 0 8px;font-size:13px',text:'□ 칸은 강마다 끝까지 본 강에 체크해요. 아래 「이 강좌는 오늘 다 봤어요」는 이 강좌를 오늘 다 봤을 때 한 번에 눌러요. 둘 다 「다 봤나요?」 확인을 거쳐요.'})) : null,
+    resume,
     eps.length ? el('div',{class:'tlist'}, slice.map(e=>{ const on=watched.indexOf(e.no)>=0;
-        return el('div',{class:'t',style:'align-items:center;gap:10px'},
-          el('button',{'aria-label':(on?'체크 해제(끝까지 본 강) ':'끝까지 본 강 체크 ')+e.no+'강',style:'width:36px;height:36px;border-radius:10px;border:2px solid '+(on?'var(--green)':'var(--line)')+';background:'+(on?'var(--green)':'var(--card)')+';color:#fff;flex:none;font-weight:900',onclick:()=>{ if(on){ ebsSet(cur,e.no,false); renderEbs(); return; } askSubmitConfirm(()=>{ ebsSet(cur,e.no,true); renderEbs(); }); }}, on?'✓':''),
+        const seenAt=ebsWatchedDates(S,cur)[e.no];
+        return el('div',{class:'t',style:'align-items:center;gap:10px'+(on?';background:var(--green-soft);box-shadow:inset 4px 0 0 var(--green)':'')},
+          el('button',{'aria-label':(on?'체크 해제(끝까지 본 강) ':'끝까지 본 강 체크 ')+e.no+'강',style:'width:36px;height:36px;border-radius:10px;border:2px solid '+(on?'var(--green)':'var(--line)')+';background:'+(on?'var(--green)':'var(--card)')+';color:#fff;flex:none;font-weight:900',onclick:()=>{ if(on){ if(!ebsConfirmed(S,cur,e.no) && !window.confirm(e.no+'강의 "봤어요" 표시를 지울까요?')) return; ebsSet(cur,e.no,false); renderEbs(); return; } askSubmitConfirm(()=>{ ebsSet(cur,e.no,true); renderEbs(); },true); }}, on?'✓':''),
           el('span',{style:'flex:none;display:inline-block;font-weight:900;font-size:12px;background:var(--soft);color:var(--coral-text);border-radius:8px;padding:2px 8px',text:String(e.no).padStart(2,'0')+'강'}),
-          el('div',{style:'flex:1;font-weight:800;min-width:0',text: e.title||''}),
+          el('div',{style:'flex:1;font-weight:800;min-width:0'}, e.title||'', on?el('div',{style:'font-size:13px;font-weight:900;color:var(--green)',text:'✓ 봤어요'+(seenAt?' · '+Number(seenAt.slice(5,7))+'/'+Number(seenAt.slice(8,10)):'')}):null),
           el('a',{class:'btn',style:'flex:none;min-height:38px;font-size:14px;padding:0 16px;border-radius:999px;background:var(--cta);color:#fff;border:none',href:e.url,target:'_self',onclick:()=>{ localStorage.setItem(LSP+'ebsOpen',todayKey()); }},'보기')); }))
       : (/^https:\/\//.test(cur.url||'') ? el('div',{class:'tlist'}, el('div',{class:'t',style:'align-items:center'},
-          el('div',{style:'flex:1;font-weight:800',text: cur.noList ? '강 목록은 EBS 강좌 페이지에서 확인해 주세요' : '강 번호 확인 전 (강좌 페이지에서 찾아 주세요)'}),
+          el('div',{style:'flex:1;font-weight:800'}, cur.noList ? '강 목록은 EBS 강좌 페이지에서 확인해 주세요' : '강 번호 확인 전 (강좌 페이지에서 찾아 주세요)', watched.length?el('div',{style:'color:var(--green)',text:'✓ 본 강: '+watched.join(', ')+'강'}):null),
           el('a',{class:'btn',style:'flex:none;min-height:38px;font-size:14px;padding:0 16px;border-radius:999px;background:var(--cta);color:#fff;border:none',href:cur.url,target:'_self',onclick:()=>{ localStorage.setItem(LSP+'ebsOpen',todayKey()); }},'보기'))) : el('p',{class:'sub',text:'EBS 공식 페이지에서 강 번호를 확인하는 중이에요.'})),
     el('button',{class:todayAll?'btn green':'btn ghost',style:'width:100%;margin-top:12px',onclick:()=>toggleEbsToday(cur)}, todayAll?'✓ 이 강좌는 오늘 다 봤어요':'이 강좌는 오늘 다 봤어요'));
 }
 function ebsNavSave(){ try{ const m=JSON.parse(localStorage.getItem(LSP+'ebsNav')||'{}'); m[kid]={key:ui.ebsKey||null, tab:ui.ebsTab==null?null:ui.ebsTab, page:ui.ebsPage||0}; localStorage.setItem(LSP+'ebsNav', JSON.stringify(m)); }catch(_){} }
 function ebsNavLoad(){ try{ return (JSON.parse(localStorage.getItem(LSP+'ebsNav')||'{}'))[kid]||null; }catch(_){ return null; } }
+/* 과목별로 얼마나 봤는지 보여주는 그림판. 누르면 그 강좌 목록으로 간다 */
+function ebsProgressRow(st,c,onOpen){
+  const eps=ebsEps(c), seen=ebsWatched(st,c), n=eps.filter(e=>seen.includes(e.no)).length;
+  const pct=eps.length?Math.round(n/eps.length*100):0;
+  const attr={style:(onOpen?'cursor:pointer;':'')+'margin:6px 0 12px'};
+  if(onOpen) Object.assign(attr,{role:'button',tabindex:'0','aria-label':c.title+' 본 강 '+n+' / '+eps.length,onclick:onOpen,onkeydown:ev=>{ if(ev.key==='Enter') onOpen(); }});
+  return el('div',attr,
+    el('div',{style:'display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:14px'}, el('span',{text:ebsTabLabel(c)}),
+      el('span',{style:'flex:none'+(n?';color:var(--green)':''),text:!eps.length?(seen.length?seen.length+'강 봤어요':'강 목록 확인 전'):n===eps.length?'★ 다 봤어요':n?n+' / '+eps.length+'강':'아직 안 봤어요'})),
+    el('div',{style:'height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:5px'}, el('div',{style:'height:100%;width:'+pct+'%;background:var(--green)'})),
+    n?el('div',{style:'display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:6px'}, eps.map(e=>{ const on=seen.includes(e.no);
+      return el('div',{style:'height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;border:1px solid '+(on?'var(--green);background:var(--green);color:#fff':'var(--line)'),text:String(e.no)}); })):null);
+}
+function ebsProgressCard(mine){
+  if(!mine.length) return null;
+  const names=EBS_GROUPS.map(g=>g[0]);
+  const open=c=>{ ui.ebsKey=ebsKey(c); ui.ebsTab=null; ui.ebsPage=null; renderEbs(); document.getElementById('ebs-check').lastElementChild.scrollIntoView({block:'start'}); };
+  const one=c=>ebsProgressRow(S,c,()=>open(c));
+  const sections=[...names,null].map(name=>{ const list=mine.filter(c=>ebsGroup(c)===name); if(!list.length) return null;
+    return el('div',null, el('div',{class:'sub',style:'font-weight:900;margin:8px 0 2px',text:name||'기타'}), ...list.map(one)); }).filter(Boolean);
+  return el('div',{class:'card'}, el('div',{class:'h2',style:'margin-bottom:2px',text:'내가 본 강의'}),
+    el('p',{class:'sub',style:'margin:0;font-size:13px',text:'초록 칸이 본 강이에요. 강좌를 누르면 목록이 열려요.'}), ...sections);
+}
 function renderEbs(){
   const mine=ebsMine();
-  if(ui.ebsNavFor!==kid){ const sv=ebsNavLoad(); ui.ebsNavFor=kid; ui.ebsKey=sv?sv.key:null; ui.ebsTab=sv?sv.tab:null; ui.ebsPage=sv?sv.page:0; }
+  if(ui.ebsNavFor!==kid){ const sv=ebsNavLoad(); ui.ebsNavFor=kid; ui.ebsKey=sv?sv.key:null; ui.ebsTab=sv?sv.tab:null; ui.ebsPage=null; }
   if(!ui.ebsKey || !mine.some(c=>ebsKey(c)===ui.ebsKey)) ui.ebsKey = mine.length ? ebsKey(mine[0]) : null;
   const cur = mine.find(c=>ebsKey(c)===ui.ebsKey) || null;
   ebsNavSave();
-  app.replaceChildren(...[header(), ebsReturnBanner(),
+  app.replaceChildren(...[header(), ebsReturnBanner(), ebsProgressCard(mine),
     el('div',{id:'ebs-check'}, ebsSubmitCard(), ebsListCard(mine, cur)),
     credits()].filter(x=>x!=null));
 }
@@ -1784,6 +1805,8 @@ const PERFECT_BONUS=1000, PERFECT_NEED=20;
 function idiomOfRd(rd){ return IDIOM_BY_RD[rd]||null; }
 function proverbFor(rd){ return PROVERBS.find(x=>x.rd===rd)||null; }
 
+/* 부모 탭: 아이별 교육방송 진도 그림 (보기 전용) */
+function renderParent(){ app.replaceChildren(header(), adminConfirmCard(), adminButton(), credits()); }
 function renderGameTab(){
   const K=KIDS[kid]; const pool=gamePool(S);
   app.replaceChildren(header(),
